@@ -10,7 +10,7 @@ Companion to [rtazet/sun-type7-keyboard-linux](https://github.com/rtazet/sun-typ
 `ё` on the `/` key and `ў`/`і` in Belarusian, so ready-made switchers (gswitch, punto-like tools) convert them wrongly.
 The tables here were checked against the real XKB dump of `us,sunby,ru` (148 key/level pairs, 0 mismatches).
 
-> Script messages and comments are in Russian. Full documentation in Russian: [README_RU.md](README_RU.md), in Belarusian: [README_BE.md](README_BE.md).
+> Documentation in other languages: [Русский](README_RU.md), [Беларуская](README_BE.md).
 
 ## Requirements
 Linux, **X11** (not Wayland), Cinnamon (the installer sets a Cinnamon custom keybinding), `keyd`, `xdotool`, Python 3 with GTK 3 (`python-gobject`, `gtk3`).

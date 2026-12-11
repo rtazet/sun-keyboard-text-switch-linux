@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Перекодировка выделенного текста EN <-> BE / RU для клавиатур Sun (только X11).
+"""Convert selected text EN <-> BE / RU for Sun keyboard layouts (X11 only).
 
-Выделили текст -> горячая клавиша (короткое нажатие Alt Graph: keyd шлёт F13) -> текст заменён.
+Select text -> hotkey (short tap of Alt Graph: keyd sends F13) -> text is replaced.
 
-Таблицы сверены с реальным XKB (setxkbmap -model sun_type7_euro_usb -layout us,sunby,ru):
+Tables are verified against the real XKB keymap
+(setxkbmap -model sun_type7_euro_usb -layout us,sunby,ru):
   EN = sun_vndr/us,  BE = sunby,  RU = sun_vndr/ru (sun_type6).
 
-Использование: switch_sun.py [--lang auto|by|ru]
-  --lang: во что превращать латиницу. auto (по умолчанию) = первая кириллическая раскладка
-          из `setxkbmap -query` (sunby/by -> by, ru/sunru -> ru).
-  В обратную сторону (кириллица -> латиница) обе раскладки понимаются сами.
+Usage: switch_sun.py [--lang auto|by|ru]
+  --lang: what Latin text is turned into. auto (default) = the first Cyrillic layout
+          from `setxkbmap -query` (sunby/by -> by, ru/sunru -> ru).
+  In the other direction (Cyrillic -> Latin) both layouts are understood at once.
 
-Защиты: не работает в терминалах (там Ctrl+C = SIGINT); если ничего не выделено —
-ничего не вставляет; возвращает прежний текст буфера обмена; второй запуск
-параллельно игнорируется.
+Safety: does nothing in terminals (Ctrl+C there is SIGINT); pastes nothing if nothing
+is selected; restores the previous text clipboard; a parallel second run is ignored.
 """
 import argparse
 import fcntl
@@ -29,18 +29,18 @@ gi.require_version("Gdk", "3.0")
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 
-# ---------------------------------------------------------------- таблицы
-# Ряды клавиш Q..] / A..' / Z../ без Shift и с Shift, раскладка US.
+# ---------------------------------------------------------------- tables
+# Key rows Q..] / A..' / Z../ without and with Shift, US layout.
 EN_ROWS = ("qwertyuiop[]", "QWERTYUIOP{}", "asdfghjkl;'", "ASDFGHJKL:\"",
            "zxcvbnm,./", "ZXCVBNM<>?")
 CY_ROWS = {
     "ru": ("йцукенгшщзхъ", "ЙЦУКЕНГШЩЗХЪ", "фывапролджэ", "ФЫВАПРОЛДЖЭ",
            "ячсмитьбюё", "ЯЧСМИТЬБЮЁ"),
-    # в sunby клавиша «Ъ» пустая: ] и } остаются как есть; ў вместо щ, і вместо и
+    # in sunby the "hard sign" key is empty: ] and } stay as is; ў instead of щ, і instead of и
     "by": ("йцукенгшўзх]", "ЙЦУКЕНГШЎЗХ}", "фывапролджэ", "ФЫВАПРОЛДЖЭ",
            "ячсмітьбюё", "ЯЧСМІТЬБЮЁ"),
 }
-# Одинаковое в обеих раскладках: US \ | -> / ?  и Shift+2..8 -> " № % : , . ;
+# Same in both layouts: US \ | -> / ?  and Shift+2..8 -> " № % : , . ;
 EN_COMMON = "\\|@#$%^&*"
 CY_COMMON = "/?\"№%:,.;"
 
@@ -54,15 +54,15 @@ for _lang, _rows in CY_ROWS.items():
     for _e, _c in zip(_en, _cy):
         if _e != _c:
             TO_EN[ord(_c)] = _e
-# Клавиша слева от Z: US < > = кириллическая \ |
+# The key left of Z: US < > = Cyrillic \ |
 TO_EN[ord("\\")] = "<"
 TO_EN[ord("|")] = ">"
 
 CYR_LETTERS = set("абвгдеёжзийклмнопрстуфхцчшщъыьэюяіў")
 
-# ---------------------------------------------------------------- настройки
-COPY_TIMEOUT = 0.8   # сколько ждать, пока приложение отдаст выделенное по Ctrl+C
-PASTE_WAIT = 0.5     # сколько держать буфер после Ctrl+V, пока окно его читает
+# ---------------------------------------------------------------- settings
+COPY_TIMEOUT = 0.8   # how long to wait for the app to hand over the selection on Ctrl+C
+PASTE_WAIT = 0.5     # how long to keep the clipboard after Ctrl+V while the window reads it
 
 TERMINAL_PARTS = ("terminal", "konsole", "kitty", "alacritty", "xterm", "rxvt",
                   "tilix", "terminator", "wezterm", "ghostty", "termite",
@@ -71,7 +71,7 @@ TERMINAL_EXACT = {"st", "st-256color", "foot", "footclient"}
 
 
 def convert(text, lang):
-    """Вернуть перекодированный текст или None, если в нём нет букв."""
+    """Return the converted text, or None if it contains no letters."""
     low = text.lower()
     cyr = sum(c in CYR_LETTERS for c in low)
     lat = sum("a" <= c <= "z" for c in low)
@@ -121,12 +121,12 @@ def send(keys):
 def notify(msg):
     try:
         subprocess.run(["notify-send", "-a", "switch_sun", "-t", "1500",
-                        "Sun: перекодировка текста", msg], timeout=2)
+                        "Sun text switch", msg], timeout=2)
     except (OSError, subprocess.SubprocessError):
         pass
 
 
-# ---------------------------------------------------------------- буфер обмена
+# ---------------------------------------------------------------- clipboard
 _CTX = GLib.MainContext.default()
 
 
@@ -143,7 +143,7 @@ def wait(seconds):
 
 
 def wait_new_text(cb, marker):
-    """Ждать, пока в буфере появится текст, отличный от marker."""
+    """Wait until the clipboard holds text different from marker."""
     end = time.monotonic() + COPY_TIMEOUT
     while time.monotonic() < end:
         pump()
@@ -159,7 +159,7 @@ def restore(cb, old):
         cb.clear()
     else:
         cb.set_text(old, -1)
-        cb.store()   # передать менеджеру буфера (csd-clipboard), чтобы пережило выход
+        cb.store()   # hand over to the clipboard manager (csd-clipboard) so it survives exit
     wait(0.2)
 
 
@@ -175,12 +175,12 @@ def single_instance():
 
 def run(lang):
     if in_terminal():
-        notify("В терминале не работает (Ctrl+C там = прерывание)")
+        notify("Disabled in terminals (Ctrl+C there interrupts the process)")
         return
     cb = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
     old = cb.wait_for_text()
-    # Метка вместо старого буфера: если после Ctrl+C она не сменилась —
-    # ничего не было выделено, и вставлять нечего.
+    # A marker replaces the old clipboard: if it is unchanged after Ctrl+C,
+    # nothing was selected and there is nothing to paste.
     marker = "​[switch_sun:%s]" % uuid.uuid4().hex
     cb.set_text(marker, -1)
     pump()
@@ -205,12 +205,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--lang", choices=("auto", "by", "ru"), default="auto")
     args = parser.parse_args()
-    lock = single_instance()  # noqa: F841 — держим файл открытым до выхода
+    lock = single_instance()  # noqa: F841 - keep the file open until exit
     lang = detect_lang() if args.lang == "auto" else args.lang
     try:
         run(lang)
     except (OSError, subprocess.SubprocessError) as exc:
-        notify("Ошибка: %s" % exc)
+        notify("Error: %s" % exc)
         sys.exit(1)
 
 
