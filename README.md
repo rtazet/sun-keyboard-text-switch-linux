@@ -1,5 +1,7 @@
 # sun-keyboard-text-switch-linux
 
+🇬🇧 English · 🇷🇺 [Русский](README.ru.md)
+
 Convert **selected text** typed in the wrong layout: EN ⇄ Belarusian / Russian, on the Sun keyboard layouts.
 Select the text, tap **Alt Graph**, the text is replaced. Like Punto Switcher, but on demand and aware of the Sun layouts.
 
@@ -8,7 +10,7 @@ Companion to [rtazet/sun-type7-keyboard-linux](https://github.com/rtazet/sun-typ
 `ё` on the `/` key and `ў`/`і` in Belarusian, so ready-made switchers (gswitch, punto-like tools) convert them wrongly.
 The tables here were checked against the real XKB dump of `us,sunby,ru` (148 key/level pairs, 0 mismatches).
 
-> Script messages and comments are in Russian. / Сообщения и комментарии скрипта на русском.
+> Script messages and comments are in Russian. Full Russian documentation: [README.ru.md](README.ru.md).
 
 ## Requirements
 Linux, **X11** (not Wayland), Cinnamon (the installer sets a Cinnamon custom keybinding), `keyd`, `xdotool`, Python 3 with GTK 3 (`python-gobject`, `gtk3`).
@@ -42,10 +44,6 @@ Cyrillic → Latin works for both layouts at once.
 - A non-text clipboard (image) is lost.
 - The key left of `Z`: in Cyrillic it is `\ |`; for EN→Cyrillic `<` `>` are treated as Б/Ю (like Shift+`,` `.`).
 - The layout is not switched after conversion.
-
-## По-русски
-Выделили текст, набранный не в той раскладке → коротко нажали Alt Graph → текст заменён (EN ⇄ BE/RU под раскладки Sun).
-Установка: `bash ./install_sun_switch.sh` (без sudo), откат: `bash ./uninstall_sun_switch.sh`. Подробности выше.
 
 ## License
 MIT
